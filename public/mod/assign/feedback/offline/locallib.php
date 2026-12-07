@@ -284,6 +284,14 @@ class assign_feedback_offline extends assign_feedback_plugin {
         }
         $gradeimporter->close(true);
 
+        \assignfeedback_offline\event\grading_worksheet_imported::create_from_assign(
+            $this->assignment,
+            $updategradecount,
+            $updatemarkcount,
+            $updatefeedbackcount,
+            (bool) $ignoremodified,
+        )->trigger();
+
         $renderer = $this->assignment->get_renderer();
         $o = '';
 
@@ -420,6 +428,12 @@ class assign_feedback_offline extends assign_feedback_plugin {
                                    $this->assignment->get_course_module()->id);
 
         $table = new assign_grading_table($this->assignment, 0, '', 0, false, $filename);
+
+        // Log the download before sending it, because sending the file ends the script.
+        \assignfeedback_offline\event\grading_worksheet_downloaded::create_from_assign(
+            $this->assignment,
+            (int) $groupid,
+        )->trigger();
 
         $table->out(0, false);
         return;
