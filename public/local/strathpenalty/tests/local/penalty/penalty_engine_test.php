@@ -289,6 +289,8 @@ final class penalty_engine_test extends \advanced_testcase {
 
     /**
      * Floor at the pass mark (D6).
+     *
+     * Pins deviation D6 (the floor applies only when the raw grade is above the pass mark).
      */
     public function test_calculate_floor(): void {
         $result = $this->calculate_simple(45, HOURSECS);
@@ -299,6 +301,8 @@ final class penalty_engine_test extends \advanced_testcase {
 
     /**
      * Below the pass mark, no penalty (D7); with no mark, the grade is still 0.
+     *
+     * Pins deviation D7 (no mark is 0 even at or below the pass mark).
      */
     public function test_calculate_below_pass(): void {
         $result = $this->calculate_simple(35, HOURSECS);
@@ -351,6 +355,8 @@ final class penalty_engine_test extends \advanced_testcase {
 
     /**
      * Exceptional circumstances recorded against a due date lapse when the due date changes (D9).
+     *
+     * Pins deviation D9 (exceptional circumstances lapse when the due date changes).
      */
     public function test_calculate_excircs_lapses_after_due_date_change(): void {
         $assign = $this->create_assign();

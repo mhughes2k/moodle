@@ -216,6 +216,8 @@ final class backup_restore_test extends \advanced_testcase {
     /**
      * Without a date shift, exceptional circumstances and snapshots are restored and linked to the new rows.
      *
+     * Pins deviation D19 (backup and restore).
+     *
      * @return void
      */
     public function test_restored_without_date_shift(): void {
@@ -260,6 +262,8 @@ final class backup_restore_test extends \advanced_testcase {
 
     /**
      * A restore that shifts dates drops both record types.
+     *
+     * Pins deviation L25 (date-shifted restores drop exceptional circumstances and snapshots).
      *
      * @return void
      */
@@ -338,6 +342,8 @@ final class backup_restore_test extends \advanced_testcase {
      * Known issue K-1 (pins core): core does not back up grade_grades.deductedmark, so the restored grade shows none.
      *
      * If core starts restoring it, this test fails and should be updated.
+     *
+     * Pins deviation L24 (restored grades lose deductedmark; pins core, K-1).
      *
      * @return void
      */

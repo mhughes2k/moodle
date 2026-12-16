@@ -224,6 +224,8 @@ final class excircs_api_test extends \advanced_testcase {
     /**
      * A claim inside the window is recorded and fires the claimed event; outside the window it is refused.
      *
+     * Pins deviation D4 (claims only inside the window, checked on the server).
+     *
      * @return void
      */
     public function test_claim_inside_and_outside_window(): void {
@@ -305,6 +307,8 @@ final class excircs_api_test extends \advanced_testcase {
     /**
      * A team member may claim for the group submission; a student outside the group may not (D4, D11).
      *
+     * Pins deviation D4 (claims only from the submitter or a team member).
+     *
      * @return void
      */
     public function test_team_member_claim_and_non_member_rejected(): void {
@@ -352,6 +356,8 @@ final class excircs_api_test extends \advanced_testcase {
 
     /**
      * Grants work on any row: on-time individual (no effect, D12), team (D10); one active per due date.
+     *
+     * Pins deviation D10 (staff grants on team submissions).
      *
      * @return void
      */
@@ -467,6 +473,8 @@ final class excircs_api_test extends \advanced_testcase {
     /**
      * Revoke is soft, a revoked row cannot be revoked again, a new grant after revoke adds a row; events and states.
      *
+     * Pins deviation L1 (soft revoke).
+     *
      * @return void
      */
     public function test_revoke_regrant_events_and_states(): void {
@@ -545,6 +553,8 @@ final class excircs_api_test extends \advanced_testcase {
     /**
      * An active row lapses when the due date changes (D9), so a new grant is allowed.
      *
+     * Pins deviation D9 (exceptional circumstances lapse when the due date changes).
+     *
      * @return void
      */
     public function test_grant_after_due_date_change(): void {
@@ -573,6 +583,8 @@ final class excircs_api_test extends \advanced_testcase {
 
     /**
      * would_have_effect() is true for a late submission inside the window and false on time.
+     *
+     * Pins deviation D12 (grants are allowed anywhere, with a no-effect notice).
      *
      * @return void
      */

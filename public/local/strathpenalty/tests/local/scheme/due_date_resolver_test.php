@@ -221,6 +221,8 @@ final class due_date_resolver_test extends \advanced_testcase {
 
     /**
      * Team with no members: an earlier group override does not lower the base, and a NULL override changes nothing (A2).
+     *
+     * Pins deviation A2 (an override without a due date does not change it).
      */
     public function test_team_without_members_override_rules(): void {
         $assign = $this->create_assign(['teamsubmission' => 1]);

@@ -60,6 +60,8 @@ final class activity_submissions_test extends \advanced_testcase {
     /**
      * Rows are the submitted attempts of this assignment only (D3); drafts are excluded.
      *
+     * Pins deviation D3 (report views are scoped to their context).
+     *
      * @return void
      */
     public function test_scoped_to_assignment(): void {
@@ -167,6 +169,8 @@ final class activity_submissions_test extends \advanced_testcase {
     /**
      * Grant is offered when no record is active, revoke when one is, and neither without the manage capability.
      *
+     * Pins deviation L6 (viewing the report is separate from managing exceptional circumstances).
+     *
      * @return void
      */
     public function test_actions(): void {
@@ -211,6 +215,8 @@ final class activity_submissions_test extends \advanced_testcase {
 
     /**
      * Band and marks deducted use the shared helpers.
+     *
+     * Pins deviation D17 (the report shows the penalty).
      *
      * @return void
      */

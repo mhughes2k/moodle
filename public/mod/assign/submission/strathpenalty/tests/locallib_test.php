@@ -227,6 +227,41 @@ final class locallib_test extends \advanced_testcase {
     }
 
     /**
+     * S4: each attempt in the submission history shows its own late penalty status, from its own submission time.
+     *
+     * @return void
+     */
+    public function test_view_summary_previous_attempt(): void {
+        global $DB;
+        [, $assign, $student] = $this->create_assignment([
+            'attemptreopenmethod' => ASSIGN_ATTEMPT_REOPEN_METHOD_MANUAL,
+            'maxattempts' => -1,
+        ]);
+        // Attempt 0: two hours late (10%).
+        $first = $this->make_submission($assign, (int) $student->id, self::DUE + 2 * self::HOUR);
+        // Attempt 1: a day and six hours late, past the first working-day boundary (15%).
+        $DB->set_field('assign_submission', 'latest', 0, ['id' => $first->id]);
+        $secondid = $DB->insert_record('assign_submission', (object) [
+            'assignment' => $assign->get_instance()->id,
+            'userid' => $student->id,
+            'groupid' => 0,
+            'attemptnumber' => 1,
+            'latest' => 1,
+            'status' => ASSIGN_SUBMISSION_STATUS_SUBMITTED,
+            'timecreated' => self::DUE + 30 * self::HOUR,
+            'timemodified' => self::DUE + 30 * self::HOUR,
+        ]);
+        $second = $DB->get_record('assign_submission', ['id' => $secondid], '*', MUST_EXIST);
+
+        $assign = $this->get_assign((int) $assign->get_instance()->id);
+        $firsthtml = $this->summary_as($assign, $first, $student);
+        $secondhtml = $this->summary_as($assign, $second, $student);
+        $this->assertStringContainsString(get_string('status_band', 'local_strathpenalty', 10), $firsthtml);
+        $this->assertStringNotContainsString(get_string('status_band', 'local_strathpenalty', 15), $firsthtml);
+        $this->assertStringContainsString(get_string('status_band', 'local_strathpenalty', 15), $secondhtml);
+    }
+
+    /**
      * Staff view of the same submission: one line with the exceptional circumstances state, no strip or claim form.
      *
      * @return void
@@ -304,6 +339,8 @@ final class locallib_test extends \advanced_testcase {
     /**
      * The claim form shows only for the submitter, inside the window, with a visible category.
      *
+     * Pins deviation D11 (the claim form is only for the submitting student).
+     *
      * @return void
      */
     public function test_claim_form_only_for_submitter(): void {
@@ -343,6 +380,8 @@ final class locallib_test extends \advanced_testcase {
     /**
      * Team submission: a member gets student mode and the claim form; a non-member gets staff mode.
      *
+     * Pins deviation D11 (the claim form is offered to team members).
+     *
      * @return void
      */
     public function test_claim_form_for_team_member(): void {
@@ -369,6 +408,8 @@ final class locallib_test extends \advanced_testcase {
 
     /**
      * A user override without a due date disables penalties for that student: help icon, no strip, no link.
+     *
+     * Pins deviation L8 (with Grade penalty = No students see nothing).
      *
      * @return void
      */
@@ -422,6 +463,8 @@ final class locallib_test extends \advanced_testcase {
     /**
      * Penalties off for the assignment: no summary at all (I-23).
      *
+     * Pins deviation L8 (with Grade penalty = No students see nothing).
+     *
      * @return void
      */
     public function test_has_user_summary_false_when_penalties_off(): void {
@@ -439,6 +482,8 @@ final class locallib_test extends \advanced_testcase {
 
     /**
      * S3: band sentence, timeline with the current band and the policy intro.
+     *
+     * Pins deviation L10 (the schedule is a timeline).
      *
      * @return void
      */
@@ -458,6 +503,25 @@ final class locallib_test extends \advanced_testcase {
         $this->assertStringContainsString('data-excluded="2025-10-12"', $html);
         $this->assertStringContainsString('href="https://example.com/policy"', $html);
         $this->assertStringContainsString(get_string('detail_excircs_none', 'assignsubmission_strathpenalty'), $html);
+    }
+
+    /**
+     * A staff grant is shown to the student without the granter's identity.
+     *
+     * Pins deviation D13 (granter stored as data, students see "staff").
+     *
+     * @return void
+     */
+    public function test_view_detail_staff_grant_is_anonymous(): void {
+        [, $assign, $student, , $teacher] = $this->create_assignment();
+        $submission = $this->make_submission($assign, (int) $student->id, self::DUE + 2 * self::HOUR);
+        \local_strathpenalty\local\excircs\excircs_api::grant($assign, $submission, (int) $teacher->id);
+        $this->setUser($student);
+
+        $html = $this->get_plugin($assign)->view($submission);
+        $this->assertStringContainsString(get_string('detail_excircs_granted', 'assignsubmission_strathpenalty'), $html);
+        $this->assertStringNotContainsString(fullname($teacher), $html);
+        $this->assertStringNotContainsString($teacher->lastname, $html);
     }
 
     /**

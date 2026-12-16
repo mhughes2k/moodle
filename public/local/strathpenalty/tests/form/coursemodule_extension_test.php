@@ -215,6 +215,8 @@ final class coursemodule_extension_test extends \advanced_testcase {
     /**
      * The T9 note and the offline warning follow Grade penalty, with their hide rules (ticket 09 decision 3).
      *
+     * Pins deviation L13 (settings-form warning for offline assignments).
+     *
      * @return void
      */
     public function test_note_and_offline_warning_added(): void {
@@ -258,6 +260,8 @@ final class coursemodule_extension_test extends \advanced_testcase {
     /**
      * With a policy URL the T9 note links to it (decision I-29).
      *
+     * Pins deviation D18 (configurable policy URL).
+     *
      * @return void
      */
     public function test_note_links_to_policy_url(): void {
@@ -277,6 +281,8 @@ final class coursemodule_extension_test extends \advanced_testcase {
 
     /**
      * The late-restore notice shows before Grade penalty on an existing assignment that is due (ticket 16 decision 7).
+     *
+     * Pins deviation L23 (late restores arrive with penalties off and a teacher notice).
      *
      * @return void
      */

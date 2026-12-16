@@ -91,6 +91,8 @@ final class cleanup_test extends \advanced_testcase {
     /**
      * delete_for_assignment() deletes only that assignment's rows and is idempotent.
      *
+     * Pins deviation D19 (delete cleanup).
+     *
      * @return void
      */
     public function test_delete_for_assignment(): void {
@@ -117,6 +119,8 @@ final class cleanup_test extends \advanced_testcase {
 
     /**
      * Deleting a course (before_course_deleted hook) removes its assignments' rows and its calendar rows.
+     *
+     * Pins deviation D19 (delete cleanup).
      *
      * @return void
      */
@@ -148,6 +152,8 @@ final class cleanup_test extends \advanced_testcase {
 
     /**
      * A course reset with "Delete all submissions" removes the assignment's rows.
+     *
+     * Pins deviation D19 (delete cleanup).
      *
      * @return void
      */

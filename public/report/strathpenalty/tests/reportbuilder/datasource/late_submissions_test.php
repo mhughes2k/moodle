@@ -17,6 +17,7 @@
 namespace report_strathpenalty\reportbuilder\datasource;
 
 use core_reportbuilder\exception\source_unavailable_exception;
+use core_reportbuilder\local\helpers\audience;
 use core_reportbuilder\manager;
 use core_reportbuilder\tests\core_reportbuilder_testcase;
 
@@ -96,6 +97,8 @@ final class late_submissions_test extends core_reportbuilder_testcase {
     /**
      * The source is only available to holders of viewalllatesubmissionreports at system level.
      *
+     * Pins deviation L27 (the datasource is for managers only).
+     *
      * @return void
      */
     public function test_is_available(): void {
@@ -117,6 +120,8 @@ final class late_submissions_test extends core_reportbuilder_testcase {
     /**
      * A custom report on the source (author or audience viewer) is unavailable to a teacher.
      *
+     * Pins deviation L27 (the datasource is for managers only).
+     *
      * @return void
      */
     public function test_report_unavailable_for_teacher(): void {
@@ -133,7 +138,64 @@ final class late_submissions_test extends core_reportbuilder_testcase {
     }
 
     /**
+     * Being in a report's audience does not get round the system capability: the source stays unavailable (ticket 17).
+     *
+     * Pins deviation L27 (the datasource is for managers only).
+     *
+     * @return void
+     */
+    public function test_report_unavailable_for_teacher_in_audience(): void {
+        $this->resetAfterTest();
+        [, , $teacher] = $this->create_fixture();
+
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_reportbuilder');
+        $report = $generator->create_report(['name' => 'Late', 'source' => late_submissions::class, 'default' => 1]);
+        $generator->create_audience([
+            'reportid' => $report->get('id'),
+            'classname' => \core_reportbuilder\reportbuilder\audience\manual::class,
+            'configdata' => ['users' => [$teacher->id]],
+        ]);
+        audience::purge_caches();
+
+        // The teacher is in the audience, so the report is listed for them...
+        $this->assertContains((int) $report->get('id'), array_map('intval', audience::user_reports_list((int) $teacher->id)));
+
+        // ...but the source refuses to load without the system capability.
+        $this->setUser($teacher);
+        $this->expectException(source_unavailable_exception::class);
+        manager::get_report_from_persistent($report);
+    }
+
+    /**
+     * The datasource offers no exceptional circumstances column, filter or condition, so custom reports cannot include them.
+     *
+     * Pins deviation L26 (custom reports cannot include exceptional circumstances).
+     *
+     * @return void
+     */
+    public function test_no_exceptional_circumstances_fields(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $report = $this->getDataGenerator()->get_plugin_generator('core_reportbuilder')
+            ->create_report(['name' => 'Late', 'source' => late_submissions::class, 'default' => 0]);
+        $source = manager::get_report_from_persistent($report);
+
+        $names = array_merge(
+            array_keys($source->get_columns()),
+            array_keys($source->get_filters()),
+            array_keys($source->get_conditions()),
+        );
+        $this->assertNotEmpty($names);
+        foreach ($names as $name) {
+            $this->assertDoesNotMatchRegularExpression('/excirc|exceptional|claim|grant|revoke|categor/i', $name);
+        }
+    }
+
+    /**
      * Calculated deduction (snapshot) versus marks deducted (gradebook) and the overridden flag.
+     *
+     * Pins deviation L15 (Report builder datasource with a marks-deducted column).
      *
      * @return void
      */
@@ -169,6 +231,8 @@ final class late_submissions_test extends core_reportbuilder_testcase {
 
     /**
      * The default report shows only snapshots with a band above 0.
+     *
+     * Pins deviation L15 (Report builder datasource).
      *
      * @return void
      */

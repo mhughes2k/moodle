@@ -232,6 +232,8 @@ final class claim_test extends \advanced_testcase {
     /**
      * A submission of another assignment (or none) is rejected.
      *
+     * Pins deviation D4 (claims are checked on the server).
+     *
      * @return void
      */
     public function test_claim_rejects_submission_of_another_assignment(): void {

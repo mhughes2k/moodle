@@ -171,6 +171,8 @@ final class purger_test extends \advanced_testcase {
     /**
      * Execute minimises exactly the fields in DESIGN 9.1, fires one event per course and is idempotent.
      *
+     * Pins deviation L18 (purge minimises rather than deletes).
+     *
      * @return void
      */
     public function test_execute_minimises(): void {
@@ -405,6 +407,8 @@ final class purger_test extends \advanced_testcase {
 
     /**
      * A recalculation after the purge gives the same penalty (the record stays active with the same effect).
+     *
+     * Pins deviation L18 (purge keeps grades recalculable).
      *
      * @return void
      */

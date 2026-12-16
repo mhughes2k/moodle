@@ -109,6 +109,8 @@ final class post_grading_recalculation_test extends penalty_testcase {
 
     /**
      * Scenario 2: a user override is created, edited and deleted after grading.
+     *
+     * Pins deviation D15 (a user override recalculates only the affected student).
      */
     public function test_scenario2_user_override(): void {
         [$assign, $student] = $this->graded_late_submission();
@@ -136,6 +138,8 @@ final class post_grading_recalculation_test extends penalty_testcase {
     /**
      * Scenario 2: a group override on an individual assignment recalculates exactly the group's members (D14) and
      * creates no grades or snapshots for members who did not submit (D15).
+     *
+     * Pins deviation D14 (a group override recalculates exactly its members).
      */
     public function test_scenario2_group_override(): void {
         [$assign, $student] = $this->graded_late_submission();
@@ -202,6 +206,8 @@ final class post_grading_recalculation_test extends penalty_testcase {
 
     /**
      * Scenario 4: a regrade recalculates the penalty from the new mark.
+     *
+     * Pins deviation D16 (core gradebook semantics: a regrade recalculates).
      */
     public function test_scenario4_regrade(): void {
         [$assign, $student] = $this->graded_late_submission();
@@ -217,6 +223,8 @@ final class post_grading_recalculation_test extends penalty_testcase {
 
     /**
      * Scenario 5: a due date change with "Recalculate penalty" set to no leaves the penalty alone (ticket 05 decision 2).
+     *
+     * Pins deviation L4 ("recalculate: no" keeps the old penalty).
      */
     public function test_scenario5_due_date_change_without_recalculation(): void {
         [$assign, $student] = $this->graded_late_submission();
@@ -227,5 +235,38 @@ final class post_grading_recalculation_test extends penalty_testcase {
         ]);
 
         $this->assert_marks($assign, (int) $student->id, 70, 10);
+    }
+
+    /**
+     * A teacher's gradebook override wins: no penalty while overridden, and removing the override restores it.
+     *
+     * Pins deviation D16 (core gradebook semantics: a teacher override wins).
+     * Pins deviation L21 (strathlate overrides stay as final marks: core skips overridden grades).
+     */
+    public function test_teacher_override_wins(): void {
+        [$assign, $student] = $this->graded_late_submission();
+        $userid = (int) $student->id;
+        $gradeitem = $this->grade_item($assign);
+
+        // The teacher overrides the final grade in the gradebook.
+        $gradeitem->update_final_grade($userid, 65, 'gradebook');
+        $grade = $this->gradebook_grade($assign, $userid);
+        $this->assertNotEmpty($grade->overridden);
+        $this->assertEqualsWithDelta(65.0, (float) $grade->finalgrade, 0.00001);
+
+        // Pushing the grade again (a recalculation) leaves the override alone.
+        $this->push_again($assign, $userid);
+        $grade = $this->gradebook_grade($assign, $userid);
+        $this->assertEqualsWithDelta(65.0, (float) $grade->finalgrade, 0.00001);
+        $this->assertEqualsWithDelta(70.0, (float) $grade->rawgrade, 0.00001);
+        // Core leaves the earlier deductedmark on the row but does not apply it; the feedback plugin shows nothing for an
+        // overridden grade. Pinned so a core change is noticed.
+        $this->assertEqualsWithDelta(10.0, (float) $grade->deductedmark, 0.00001);
+
+        // Removing the override and pushing again brings the penalty back.
+        $gradegrade = \grade_grade::fetch(['itemid' => $gradeitem->id, 'userid' => $userid]);
+        $gradegrade->set_overridden(false);
+        $this->push_again($assign, $userid);
+        $this->assert_marks_stable($assign, $userid, 70, 10);
     }
 }

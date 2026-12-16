@@ -117,6 +117,34 @@ final class observer_test extends \advanced_testcase {
     }
 
     /**
+     * Assert the user's gradebook raw grade, marks deducted and final grade, and the unchanged assign grade.
+     *
+     * @param \stdClass $instance The assign instance record.
+     * @param int $userid User id.
+     * @param float $raw Expected raw grade (the mark before penalty).
+     * @param float $deducted Expected marks deducted.
+     * @return void
+     */
+    private function assert_marks(\stdClass $instance, int $userid, float $raw, float $deducted): void {
+        global $DB;
+        $gradeitem = \grade_item::fetch([
+            'itemtype' => 'mod',
+            'itemmodule' => 'assign',
+            'iteminstance' => $instance->id,
+            'itemnumber' => 0,
+            'courseid' => $instance->course,
+        ]);
+        $grade = \grade_grade::fetch(['itemid' => $gradeitem->id, 'userid' => $userid]);
+        $this->assertNotFalse($grade);
+        $this->assertEqualsWithDelta($raw, (float) $grade->rawgrade, 0.00001);
+        $this->assertEqualsWithDelta($deducted, (float) $grade->deductedmark, 0.00001);
+        $this->assertEqualsWithDelta($raw - $deducted, (float) $grade->finalgrade, 0.00001);
+        $assigngrade = $DB->get_field('assign_grades', 'grade', ['assignment' => $instance->id, 'userid' => $userid,
+            'attemptnumber' => 0]);
+        $this->assertEqualsWithDelta($raw, (float) $assigngrade, 0.00001);
+    }
+
+    /**
      * The user's final grade in the gradebook, or null.
      *
      * @param \stdClass $instance The assign instance record.
@@ -217,7 +245,9 @@ final class observer_test extends \advanced_testcase {
     }
 
     /**
-     * Grant and revoke change the gradebook grade of a late submission.
+     * Grant and revoke change the gradebook grade of a late submission; revoke is soft and restores the penalty.
+     *
+     * Pins deviation L1 (soft revoke: the record is kept and the penalty returns).
      *
      * @return void
      */
@@ -230,16 +260,18 @@ final class observer_test extends \advanced_testcase {
         $assign = $this->get_assign((int) $instance->id);
         $submission = $this->submit($assign->get_user_submission((int) $student->id, true), self::DUE + 3600);
 
+        // One hour late: the 10% band, so 10 marks off 80.
         $this->write_assign_grade((int) $instance->id, (int) $student->id, 80.0);
         recalculation::top_up((int) $instance->id, [(int) $student->id]);
-        $penalised = $this->final_grade($instance, (int) $student->id);
-        $this->assertLessThan(80.0, $penalised);
+        $this->assert_marks($instance, (int) $student->id, 80.0, 10.0);
 
+        // A grant inside the four-hour window waives the penalty; the mark before penalty is untouched.
         $record = excircs_api::grant($assign, $submission, (int) $teacher->id);
-        $this->assertEqualsWithDelta(80.0, $this->final_grade($instance, (int) $student->id), 0.00001);
+        $this->assert_marks($instance, (int) $student->id, 80.0, 0.0);
 
+        // A soft revoke puts the penalty back.
         excircs_api::revoke($this->get_assign((int) $instance->id), $record->id, (int) $teacher->id);
-        $this->assertEqualsWithDelta($penalised, $this->final_grade($instance, (int) $student->id), 0.00001);
+        $this->assert_marks($instance, (int) $student->id, 80.0, 10.0);
     }
 
     /**
@@ -313,6 +345,8 @@ final class observer_test extends \advanced_testcase {
 
     /**
      * A student submission update does not top up the grade (no observer on submission events).
+     *
+     * Pins deviation L3 (a submission edit after grading triggers no recalculation).
      *
      * @return void
      */

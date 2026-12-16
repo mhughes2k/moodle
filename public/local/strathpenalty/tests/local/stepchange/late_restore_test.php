@@ -166,6 +166,8 @@ final class late_restore_test extends \advanced_testcase {
     /**
      * is_notice_due() is true only for Grade penalty No, no marker, a cut-off and a due date on or after it.
      *
+     * Pins deviation L23 (late restores arrive with penalties off and a teacher notice).
+     *
      * @param int $gradepenalty The assignment's Grade penalty setting.
      * @param bool $decided Whether the marker exists.
      * @param int $cutoff The stored cut-off (0 = unset).

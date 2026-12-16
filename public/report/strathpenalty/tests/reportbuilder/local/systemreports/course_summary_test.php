@@ -48,6 +48,8 @@ final class course_summary_test extends \advanced_testcase {
     /**
      * The count covers late submitted attempts in this course only, on penalty-enabled assignments.
      *
+     * Pins deviation D3 (report views are scoped to their context).
+     *
      * @return void
      */
     public function test_count_only_this_course(): void {

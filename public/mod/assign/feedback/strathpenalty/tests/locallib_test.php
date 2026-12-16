@@ -171,6 +171,8 @@ final class locallib_test extends \advanced_testcase {
 
     /**
      * F1: the figure is the gradebook deductedmark, formatted with the grade item's decimals, with a link to F2.
+     *
+     * Pins deviation L9 (the feedback row shows core's decimal figure).
      */
     public function test_summary_uses_gradebook_figure_and_item_decimals(): void {
         $assign = $this->create_assign();
@@ -344,6 +346,8 @@ final class locallib_test extends \advanced_testcase {
     /**
      * F2: the worked sum from a consistent snapshot; the pass mark row is always shown.
      *
+     * Pins deviation L10 (the breakdown is a worked sum).
+     *
      * @param array $snapshotfields Snapshot fields.
      * @param array $expectedrows data-row => amount text.
      * @param array $absentrows data-row values that must not appear.
@@ -392,6 +396,8 @@ final class locallib_test extends \advanced_testcase {
 
     /**
      * F2 fallback: a missing or mismatched snapshot shows only the marks deducted and the "not available" note.
+     *
+     * Pins deviation L11 ("breakdown unavailable" fallback).
      */
     public function test_breakdown_unavailable_when_snapshot_missing_or_mismatched(): void {
         $assign = $this->create_assign();
@@ -442,6 +448,8 @@ final class locallib_test extends \advanced_testcase {
 
     /**
      * T7: the offline notice is added only when penalties apply and no online submission plugin is enabled.
+     *
+     * Pins deviation L13 (offline assignments).
      */
     public function test_offline_notice(): void {
         $offline = $this->create_assign();

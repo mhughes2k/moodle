@@ -18,6 +18,11 @@ namespace local_strathpenalty\local\scheme;
 
 use local_strathpenalty\local\calendar\working_day_calendar;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/local/strathpenalty/tests/fixtures/parity_oracle.php');
+
 /**
  * Ticket 12 working-day worked examples, in Europe/London (DESIGN 12).
  *
@@ -41,6 +46,8 @@ final class working_day_examples_test extends \advanced_testcase {
 
     /**
      * Thresholds t0..t7 for each worked example.
+     *
+     * Pins deviation D5 (real working days with closures).
      *
      * @param string $due Local due time.
      * @param array $closures Closure dates.
@@ -134,6 +141,8 @@ final class working_day_examples_test extends \advanced_testcase {
 
     /**
      * Across the clocks-forward weekend, the excluded dates are the weekend and a late Monday submission is in band 10%.
+     *
+     * Pins deviation D5 (real working days with closures).
      */
     public function test_closures_schedule_excluded_dates(): void {
         $this->resetAfterTest();
@@ -156,5 +165,48 @@ final class working_day_examples_test extends \advanced_testcase {
         // Monday 29 March 2027 is a closure, so a submission then is still in the 10% band.
         $this->assertSame(10, scheme::band_percentage(self::london('2027-03-29 15:00'), $duedate, false, $schedule->thresholds));
         $this->assertSame(15, scheme::band_percentage(self::london('2027-03-30 16:01'), $duedate, false, $schedule->thresholds));
+    }
+
+    /**
+     * Bands step to the same wall-clock time each day, so across a clock change the port and strathlate's fixed 24-hour
+     * steps disagree for exactly one hour per boundary (measured against real strathlate in assets/parity-check).
+     *
+     * Every day counts here, to isolate the clock change from weekends; the oracle uses strathlate's 24-hour steps.
+     *
+     * Pins deviation D5 (lateness steps at the actual due time on each day, ticket 12 decision 5).
+     *
+     * @param string $due Local due time.
+     * @param string $submitted Local submission time.
+     * @param int $port Expected band from the port.
+     * @param int $strathlate Expected band from strathlate's 24-hour steps.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('clock_change_provider')]
+    public function test_clock_change_against_24_hour_steps(string $due, string $submitted, int $port, int $strathlate): void {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/London', 'Europe/London');
+        $calendar = new working_day_calendar([], false);
+        $duedate = self::london($due);
+        $time = self::london($submitted);
+
+        $this->assertSame($port, scheme::band_percentage($time, $duedate, false, scheme::thresholds($duedate, $calendar)));
+        $this->assertSame($strathlate, \local_strathpenalty_parity_oracle::penalty($time, $duedate, false));
+    }
+
+    /**
+     * Data provider for test_clock_change_against_24_hour_steps.
+     *
+     * @return array
+     */
+    public static function clock_change_provider(): array {
+        return [
+            // Clocks go back on Sunday 26 October 2025: the day is 25 hours long.
+            'autumn, before the shifted hour' => ['2025-10-23 09:00', '2025-10-26 07:59', 20, 20],
+            'autumn, in the shifted hour: port kinder' => ['2025-10-23 09:00', '2025-10-26 08:30', 20, 25],
+            'autumn, after the shifted hour' => ['2025-10-23 09:00', '2025-10-26 09:01', 25, 25],
+            // Clocks go forward on Sunday 29 March 2026: the day is 23 hours long.
+            'spring, before the shifted hour' => ['2026-03-26 09:00', '2026-03-29 08:59', 20, 20],
+            'spring, in the shifted hour: port stricter' => ['2026-03-26 09:00', '2026-03-29 09:30', 25, 20],
+            'spring, after the shifted hour' => ['2026-03-26 09:00', '2026-03-29 10:01', 25, 25],
+        ];
     }
 }

@@ -182,6 +182,8 @@ final class scheme_test extends \advanced_testcase {
 
     /**
      * Effective percentage is rounded up and follows strathlate's float path (decision I-43).
+     *
+     * Pins deviation D8 (the effective percentage is rounded up).
      */
     public function test_effective_percentage(): void {
         $this->assertSame(0, scheme::effective_percentage(70, 0, 100));

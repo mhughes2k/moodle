@@ -135,6 +135,8 @@ final class action_test extends \advanced_testcase {
     /**
      * The submission or record must belong to the context's assignment (D2).
      *
+     * Pins deviation D2 (grant and revoke are checked against the context).
+     *
      * @return void
      */
     public function test_record_in_context(): void {
@@ -157,6 +159,8 @@ final class action_test extends \advanced_testcase {
     /**
      * A submitted form without the right sesskey is rejected.
      *
+     * Pins deviation D2 (grant and revoke need a sesskey).
+     *
      * @return void
      */
     public function test_requires_sesskey(): void {
@@ -178,6 +182,8 @@ final class action_test extends \advanced_testcase {
 
     /**
      * Grant then revoke through the forms.
+     *
+     * Pins deviation L14 (staff grants carry an optional category).
      *
      * @return void
      */
@@ -228,6 +234,8 @@ final class action_test extends \advanced_testcase {
 
     /**
      * A grant that cannot change the penalty is still recorded, with the no-effect notice (D12).
+     *
+     * Pins deviation D12 (grants are allowed anywhere, with a no-effect notice).
      *
      * @return void
      */

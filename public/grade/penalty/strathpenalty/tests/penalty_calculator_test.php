@@ -182,6 +182,8 @@ final class penalty_calculator_test extends penalty_testcase {
 
     /**
      * A graded attempt that was never submitted gets no penalty (ticket 09 decision 1).
+     *
+     * Pins deviation L17 (no penalty unless the graded attempt was submitted).
      */
     public function test_not_submitted_graded_attempt(): void {
         $assign = $this->create_penalty_assign(['submissiondrafts' => 1]);
@@ -245,5 +247,67 @@ final class penalty_calculator_test extends penalty_testcase {
         $this->grade($assign, $student, 80, [], 1);
 
         $this->assert_marks($assign, (int) $student->id, 80, 0);
+    }
+
+    /**
+     * A reopened attempt with a late resubmission is measured from its own submission time and gets its own snapshot.
+     *
+     * Due Friday 15 January 16:00; Saturday and Sunday are not working days, so 10% runs to Monday 18 January 16:00 and
+     * 15% to Tuesday 19 January 16:00.
+     *
+     * Pins deviation D16 (core gradebook semantics: a reopened attempt is recalculated).
+     */
+    public function test_reopened_attempt_with_late_resubmission(): void {
+        $assign = $this->create_penalty_assign([
+            'attemptreopenmethod' => ASSIGN_ATTEMPT_REOPEN_METHOD_MANUAL,
+            'maxattempts' => -1,
+        ]);
+        $student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $userid = (int) $student->id;
+        $assignid = (int) $assign->get_instance()->id;
+        $this->submit($assign, $student, self::london('2027-01-16 12:00'));
+        $this->grade($assign, $student, 70);
+        $this->assert_marks($assign, $userid, 70, 10);
+
+        $this->setUser($this->teacher);
+        // Core's process_add_attempt() checks the sesskey, as the grading page sends it.
+        $_POST['sesskey'] = sesskey();
+        $assign->testable_process_add_attempt($userid);
+        $this->submit($assign, $student, self::london('2027-01-19 12:00'));
+        $this->grade($assign, $student, 80, [], 1);
+
+        $this->assert_marks($assign, $userid, 80, 15);
+        $first = snapshot_api::get($assignid, $userid, 0);
+        $second = snapshot_api::get($assignid, $userid, 1);
+        $this->assertSame(10, $first->bandpercentage);
+        $this->assertSame(15, $second->bandpercentage);
+        $this->assertSame(self::london('2027-01-19 12:00'), $second->submissiontime);
+        $this->assertEqualsWithDelta(15.0, $second->deductedmark, 0.00001);
+    }
+
+    /**
+     * A team graded late with "apply to all members" gives every member the same deduction and a snapshot.
+     */
+    public function test_team_graded_late_apply_to_all(): void {
+        $assign = $this->create_penalty_assign(['teamsubmission' => 1, 'preventsubmissionnotingroup' => 0]);
+        $group = $this->getDataGenerator()->create_group(['courseid' => $this->course->id]);
+        $members = [];
+        foreach (['a', 'b', 'c'] as $unused) {
+            $member = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+            $this->getDataGenerator()->create_group_member(['groupid' => $group->id, 'userid' => $member->id]);
+            $members[] = $member;
+        }
+        $this->submit($assign, $members[0], self::london('2027-01-16 12:00'));
+
+        $this->setUser($this->teacher);
+        $assign->save_grade((int) $members[0]->id, (object) ['grade' => 70, 'applytoall' => 1, 'attemptnumber' => 0]);
+
+        $assignid = (int) $assign->get_instance()->id;
+        foreach ($members as $member) {
+            $this->assert_marks($assign, (int) $member->id, 70, 10);
+            $snapshot = snapshot_api::get($assignid, (int) $member->id, 0);
+            $this->assertNotNull($snapshot);
+            $this->assertSame(10, $snapshot->bandpercentage);
+        }
     }
 }

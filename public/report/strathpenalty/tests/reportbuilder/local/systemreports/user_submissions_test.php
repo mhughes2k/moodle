@@ -65,6 +65,8 @@ final class user_submissions_test extends \advanced_testcase {
     /**
      * Only holders of viewalllatesubmissionreports at system level can open the user view.
      *
+     * Pins deviation D3 (the cross-course view is behind a system capability).
+     *
      * @return void
      */
     public function test_requires_system_capability(): void {

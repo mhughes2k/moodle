@@ -299,6 +299,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     /**
      * A student's export shows their records with states, staff as 'staff', and their snapshots.
      *
+     * Pins deviation D13 (students see "staff", never a staff identity).
+     *
      * @return void
      */
     public function test_export_student(): void {

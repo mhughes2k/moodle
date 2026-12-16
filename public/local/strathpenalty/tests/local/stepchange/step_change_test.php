@@ -154,6 +154,8 @@ final class step_change_test extends \advanced_testcase {
     /**
      * Reasons are trimmed, non-empty and unique case-insensitively; presence follows the strathlate version.
      *
+     * Pins deviation L19 (reasons become categories).
+     *
      * @return void
      */
     public function test_strathlate_reasons_and_presence(): void {
