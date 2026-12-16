@@ -1,0 +1,35 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_strathpenalty/feedback_summary
+
+    Marks deducted by late penalties, with a link to the calculation (F1/F3/T2).
+
+    Context variables required for this template:
+    * marks - Localised "- N marks" text.
+    * calculationurl - URL of the breakdown (F2) page.
+
+    Example context (json):
+    {
+        "marks": "- 10.00 marks",
+        "calculationurl": "https://example.com/mod/assign/view.php?id=1&action=viewpluginassignfeedback&plugin=strathpenalty&gid=2"
+    }
+}}
+<div class="assignfeedback_strathpenalty-summary" data-region="strathpenalty-feedback-summary">
+    <span class="fw-bold">{{marks}}</span>
+    <a class="ms-2" href="{{calculationurl}}">{{#str}}seecalculation, assignfeedback_strathpenalty{{/str}}</a>
+</div>

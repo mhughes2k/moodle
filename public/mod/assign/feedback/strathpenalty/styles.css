@@ -1,0 +1,12 @@
+.assignfeedback_strathpenalty-breakdown .assignfeedback_strathpenalty-breakdown-table {
+    max-width: 40rem;
+}
+
+.assignfeedback_strathpenalty-breakdown .assignfeedback_strathpenalty-breakdown-table th {
+    font-weight: normal;
+}
+
+.assignfeedback_strathpenalty-breakdown tr[data-row="final"] th,
+.assignfeedback_strathpenalty-breakdown tr[data-row="final"] td {
+    font-weight: bold;
+}

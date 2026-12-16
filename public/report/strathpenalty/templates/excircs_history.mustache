@@ -1,0 +1,55 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_strathpenalty/excircs_history
+
+    Exceptional circumstances history of one submission: one item per record, with its state.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * hasrecords - whether there are records
+    * records - array of {state, lines}; state is active, revoked or lapsed; lines are plain text
+
+    Example context (json):
+    {
+        "hasrecords": true,
+        "records": [
+            {"state": "active", "lines": ["Granted by Terry Teacher on Friday, 10 October 2025, 9:00 AM"]},
+            {"state": "lapsed", "lines": ["Claimed by Sam Student on Thursday, 9 October 2025, 11:00 AM",
+                "No longer applies (due date changed from 9/10/25, 10:00 to 10/10/25, 10:00)"]}
+        ]
+    }
+}}
+<div class="report_strathpenalty-history" data-region="strathpenalty-history">
+    {{#hasrecords}}
+        <ul class="list-unstyled mb-0">
+            {{#records}}
+                <li class="report_strathpenalty-history-{{state}}" data-state="{{state}}">
+                    {{#lines}}<span class="d-block">{{.}}</span>{{/lines}}
+                </li>
+            {{/records}}
+        </ul>
+    {{/hasrecords}}
+    {{^hasrecords}}
+        {{#str}}excircs_none, report_strathpenalty{{/str}}
+    {{/hasrecords}}
+</div>

@@ -1,0 +1,67 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_strathpenalty/affected_assignments
+
+    Assignments whose graded late submissions may need their penalties recalculated after a calendar change.
+
+    Context variables required for this template:
+    * sections - array of {feedheading (string or null), intro, hasitems, items: array of {name (HTML), course (HTML),
+      count, url, recalculateurl}}
+
+    Example context (json):
+    {
+        "sections": [
+            {
+                "feedheading": null,
+                "intro": "These assignments have graded late submissions whose penalty could change because of the dates you changed (26 March 2027). Penalties are not recalculated automatically.",
+                "hasitems": true,
+                "items": [
+                    {
+                        "name": "Essay 1",
+                        "course": "HIS101",
+                        "count": "2 students",
+                        "url": "https://example.com/mod/assign/view.php?id=5",
+                        "recalculateurl": "https://example.com/grade/penalty/view.php?contextid=40&cm=5"
+                    }
+                ]
+            }
+        ]
+    }
+}}
+<div class="local_strathpenalty-affected alert alert-info" data-region="strathpenalty-affected">
+    <h3 class="h5">{{#str}}affected_heading, local_strathpenalty{{/str}}</h3>
+    {{#sections}}
+        <div class="local_strathpenalty-affected-section mb-2">
+            {{#feedheading}}<h4 class="h6">{{feedheading}}</h4>{{/feedheading}}
+            {{#hasitems}}
+                <p>{{intro}}</p>
+                <ul>
+                    {{#items}}
+                        <li data-region="strathpenalty-affected-assignment">
+                            <a href="{{url}}">{{{name}}}</a> ({{{course}}}): {{count}}
+                            <a class="ms-2" href="{{recalculateurl}}">{{#str}}affected_recalculate, local_strathpenalty{{/str}}</a>
+                        </li>
+                    {{/items}}
+                </ul>
+            {{/hasitems}}
+            {{^hasitems}}
+                <p>{{#str}}affected_none, local_strathpenalty{{/str}}</p>
+            {{/hasitems}}
+        </div>
+    {{/sections}}
+</div>

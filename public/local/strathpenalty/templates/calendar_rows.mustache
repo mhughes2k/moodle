@@ -1,0 +1,100 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_strathpenalty/calendar_rows
+
+    Working-day calendar rows that apply to the page context, with their actions.
+
+    Context variables required for this template:
+    * hasrows - bool
+    * rows - array of {id, date, isodate, isexception, kind, label (HTML from format_string), source, context,
+      lastchanged, editurl, deleteurl, exceptionurl}
+    * addurl - URL of the add form, or null when the viewer cannot manage rows here
+
+    Example context (json):
+    {
+        "hasrows": true,
+        "rows": [
+            {
+                "id": 3,
+                "date": "Friday, 26 March 2027",
+                "isodate": "2027-03-26",
+                "isexception": false,
+                "kind": "Closure day",
+                "label": "Good Friday",
+                "source": "Feed: holidays",
+                "context": "Site-wide",
+                "lastchanged": "Monday, 1 March 2027, 2:30 AM",
+                "editurl": null,
+                "deleteurl": null,
+                "exceptionurl": "https://example.com/local/strathpenalty/calendar.php?action=except&id=3"
+            }
+        ],
+        "addurl": "https://example.com/local/strathpenalty/calendar.php?action=add"
+    }
+}}
+<div class="local_strathpenalty-calendar" data-region="strathpenalty-calendar-rows">
+    {{#addurl}}
+        <div class="mb-3">
+            <a class="btn btn-primary" href="{{addurl}}">{{#str}}calendar_add, local_strathpenalty{{/str}}</a>
+        </div>
+    {{/addurl}}
+    {{#hasrows}}
+        <table class="table table-striped generaltable local_strathpenalty-calendar-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}calendar_date, local_strathpenalty{{/str}}</th>
+                    <th scope="col">{{#str}}calendar_kind, local_strathpenalty{{/str}}</th>
+                    <th scope="col">{{#str}}calendar_label, local_strathpenalty{{/str}}</th>
+                    <th scope="col">{{#str}}calendar_source, local_strathpenalty{{/str}}</th>
+                    <th scope="col">{{#str}}calendar_context, local_strathpenalty{{/str}}</th>
+                    <th scope="col">{{#str}}calendar_lastchanged, local_strathpenalty{{/str}}</th>
+                    <th scope="col">{{#str}}actions{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                    <tr data-region="strathpenalty-calendar-row" data-date="{{isodate}}" data-rowid="{{id}}">
+                        <td>{{date}}</td>
+                        <td>
+                            {{#isexception}}<span class="badge bg-success">{{kind}}</span>{{/isexception}}
+                            {{^isexception}}<span class="badge bg-secondary">{{kind}}</span>{{/isexception}}
+                        </td>
+                        <td>{{{label}}}</td>
+                        <td>{{source}}</td>
+                        <td>{{context}}</td>
+                        <td>{{lastchanged}}</td>
+                        <td class="text-nowrap">
+                            {{#editurl}}
+                                <a href="{{editurl}}" class="me-2">{{#pix}}t/edit, core, {{#str}}edit{{/str}}{{/pix}}</a>
+                            {{/editurl}}
+                            {{#deleteurl}}
+                                <a href="{{deleteurl}}" class="me-2">{{#pix}}t/delete, core, {{#str}}delete{{/str}}{{/pix}}</a>
+                            {{/deleteurl}}
+                            {{#exceptionurl}}
+                                <a href="{{exceptionurl}}">{{#str}}calendar_addexception, local_strathpenalty{{/str}}</a>
+                            {{/exceptionurl}}
+                        </td>
+                    </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    {{/hasrows}}
+    {{^hasrows}}
+        <p>{{#str}}calendar_none, local_strathpenalty{{/str}}</p>
+    {{/hasrows}}
+</div>

@@ -1,0 +1,99 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignsubmission_strathpenalty/detail
+
+    Late submission details and schedule (S3).
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * notaccurate - Whether the effective due date is not accurate.
+    * notaccuratedetail - Not-accurate alert text.
+    * showbox - Whether to show the status box.
+    * statustext - Status text.
+    * bandtext - Band sentence.
+    * excircslines - Exceptional circumstances lines (HTML-safe strings).
+    * hasclaimform - Whether the claim form is shown.
+    * claimform - Rendered claim form HTML.
+    * claimdeadline - Claim deadline text.
+    * showtimeline - Whether to show the timeline.
+    * timeline - Items: text (HTML-safe), isdue, hasthreshold, threshold, isexcluded, excluded, closure, current, yousubmitted.
+    * intro - Policy introduction (HTML).
+    * floor - Pass mark floor text.
+
+    Example context (json):
+    {
+        "notaccurate": false,
+        "notaccuratedetail": "",
+        "showbox": true,
+        "statustext": "10% penalty",
+        "bandtext": "You submitted your work between Thursday, 9 October 2025, 10:00 AM and Friday, 10 October 2025, 10:00 AM.",
+        "excircslines": [],
+        "hasclaimform": false,
+        "claimform": "",
+        "claimdeadline": "",
+        "showtimeline": true,
+        "timeline": [
+            {"text": "Due Thursday, 9 October 2025, 10:00 AM — no penalty", "isdue": true, "hasthreshold": false, "threshold": 0,
+             "isexcluded": false, "excluded": "", "closure": false, "current": false, "yousubmitted": ""},
+            {"text": "After Thursday, 9 October 2025, 10:00 AM — 10%", "isdue": false, "hasthreshold": true, "threshold": 0,
+             "isexcluded": false, "excluded": "", "closure": false, "current": true, "yousubmitted": "← you submitted Thursday, 9 October 2025, 11:00 AM"},
+            {"text": "Saturday, 11 October 2025 — not a working day, not counted", "isdue": false, "hasthreshold": false, "threshold": 0,
+             "isexcluded": true, "excluded": "2025-10-11", "closure": false, "current": false, "yousubmitted": ""}
+        ],
+        "intro": "Late submissions are penalised according to the University late submission policy. The penalty depends on how many working days late the work is.",
+        "floor": "If your work is of a pass standard, a late penalty will not take your mark below the pass mark."
+    }
+}}
+<div class="assignsubmission_strathpenalty-detail">
+    <h3>{{#str}}detail_heading, assignsubmission_strathpenalty{{/str}}</h3>
+    {{#notaccurate}}
+        <div class="alert alert-warning" data-region="strathpenalty-notaccurate">{{notaccuratedetail}}</div>
+    {{/notaccurate}}
+    {{#showbox}}
+        <div class="border rounded p-3 mb-3">
+            <p class="fw-bold mb-1" data-region="strathpenalty-status">{{statustext}}</p>
+            <p class="mb-1">{{bandtext}}</p>
+            {{#excircslines}}
+                <p class="mb-1">{{{.}}}</p>
+            {{/excircslines}}
+        </div>
+    {{/showbox}}
+    {{#hasclaimform}}
+        <div class="alert alert-warning" data-region="strathpenalty-claim">
+            <p>{{claimdeadline}}</p>
+            {{{claimform}}}
+        </div>
+    {{/hasclaimform}}
+    {{#showtimeline}}
+        <ul class="assignsubmission_strathpenalty-timeline list-unstyled" data-region="strathpenalty-timeline">
+            {{#timeline}}
+                <li class="assignsubmission_strathpenalty-timelineitem py-1{{#isexcluded}} text-muted{{/isexcluded}}{{#current}} fw-bold{{/current}}"{{#hasthreshold}} data-threshold="{{threshold}}"{{/hasthreshold}}{{#isexcluded}} data-excluded="{{excluded}}"{{/isexcluded}}{{#current}} data-current="1"{{/current}}>
+                    {{{text}}}
+                    {{#yousubmitted}} <span class="badge bg-info text-dark">{{yousubmitted}}</span>{{/yousubmitted}}
+                </li>
+            {{/timeline}}
+        </ul>
+    {{/showtimeline}}
+    <p>{{{intro}}}</p>
+    <p class="small">{{floor}}</p>
+</div>

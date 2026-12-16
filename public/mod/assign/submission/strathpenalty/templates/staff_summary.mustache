@@ -1,0 +1,52 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignsubmission_strathpenalty/staff_summary
+
+    Staff late submission line (T1/T4): status, not-accurate badge and exceptional circumstances.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * statustext - Status text.
+    * notaccurate - Whether the effective due date is not accurate.
+    * notaccuratedetail - Tooltip of the not-accurate badge.
+    * hasexcircs - Whether the exceptional circumstances line is shown.
+    * excircstext - Exceptional circumstances line (HTML-safe).
+
+    Example context (json):
+    {
+        "statustext": "10% penalty",
+        "notaccurate": false,
+        "notaccuratedetail": "",
+        "hasexcircs": true,
+        "excircstext": "Exceptional circumstances: none recorded"
+    }
+}}
+<div class="assignsubmission_strathpenalty-staffsummary" data-region="strathpenalty-staff-summary">
+    <strong data-region="strathpenalty-status">{{statustext}}</strong>
+    {{#notaccurate}}
+        <span class="badge bg-warning text-dark" data-region="strathpenalty-notaccurate" title="{{notaccuratedetail}}">{{#str}}notaccurate, local_strathpenalty{{/str}}</span>
+    {{/notaccurate}}
+    {{#hasexcircs}}
+        <div class="small">{{{excircstext}}}</div>
+    {{/hasexcircs}}
+</div>

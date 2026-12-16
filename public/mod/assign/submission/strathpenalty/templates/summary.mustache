@@ -1,0 +1,87 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignsubmission_strathpenalty/summary
+
+    Student late submission summary (S1/S4): status, band strip, details link and the claim form.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * statustext - Status text.
+    * helpicon - Rendered help icon HTML (disabled state only).
+    * notaccurate - Whether the effective due date is not accurate.
+    * notaccuratedetail - Tooltip of the not-accurate badge.
+    * showstrip - Whether to show the band strip.
+    * segments - Strip segments: index, label, current, ontime, nomark.
+    * stripsummary - Text under the strip.
+    * showdetailslink - Whether to show the details link.
+    * detailsurl - URL of the details page.
+    * hasclaimform - Whether the claim form is shown.
+    * claimform - Rendered claim form HTML.
+    * claimdeadline - Claim deadline text.
+
+    Example context (json):
+    {
+        "statustext": "15% penalty",
+        "helpicon": "",
+        "notaccurate": true,
+        "notaccuratedetail": "There are inconsistent due dates within this group, so this penalty is calculated based on the latest one (Thursday, 9 October 2025, 10:00 AM).",
+        "showstrip": true,
+        "segments": [
+            {"index": 0, "label": "On time", "current": false, "ontime": true, "nomark": false},
+            {"index": 1, "label": "10%", "current": false, "ontime": false, "nomark": false},
+            {"index": 2, "label": "15%", "current": true, "ontime": false, "nomark": false},
+            {"index": 8, "label": "No mark", "current": false, "ontime": false, "nomark": true}
+        ],
+        "stripsummary": "Due Thursday, 9 October 2025, 10:00 AM · no mark after Monday, 20 October 2025, 10:00 AM (working days only)",
+        "showdetailslink": true,
+        "detailsurl": "https://example.com/mod/assign/view.php?id=1&action=viewpluginassignsubmission&plugin=strathpenalty&sid=2",
+        "hasclaimform": true,
+        "claimform": "<form></form>",
+        "claimdeadline": "You have until Thursday, 9 October 2025, 2:00 PM to claim exceptional circumstances for your late submission."
+    }
+}}
+<div class="assignsubmission_strathpenalty-summary" data-region="strathpenalty-summary">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <strong data-region="strathpenalty-status">{{statustext}}</strong>{{{helpicon}}}
+        {{#notaccurate}}
+            <span class="badge bg-warning text-dark" data-region="strathpenalty-notaccurate" title="{{notaccuratedetail}}">{{#str}}notaccurate, local_strathpenalty{{/str}}</span>
+        {{/notaccurate}}
+    </div>
+    {{#showstrip}}
+        <div class="assignsubmission_strathpenalty-strip d-flex mt-2" data-region="strathpenalty-strip" role="img" aria-label="{{#str}}strip_label, assignsubmission_strathpenalty{{/str}}">
+            {{#segments}}
+                <span class="assignsubmission_strathpenalty-segment flex-fill text-center small px-1{{#ontime}} assignsubmission_strathpenalty-ontime{{/ontime}}{{#nomark}} assignsubmission_strathpenalty-nomark{{/nomark}}{{#current}} assignsubmission_strathpenalty-current fw-bold{{/current}}" data-band-index="{{index}}"{{#current}} data-current="1"{{/current}}>{{label}}</span>
+            {{/segments}}
+        </div>
+        <div class="small text-muted mt-1">{{stripsummary}}</div>
+    {{/showstrip}}
+    {{#showdetailslink}}
+        <div class="mt-1"><a href="{{detailsurl}}">{{#str}}detailslink, assignsubmission_strathpenalty{{/str}}</a></div>
+    {{/showdetailslink}}
+    {{#hasclaimform}}
+        <div class="alert alert-warning mt-2" data-region="strathpenalty-claim">
+            <p>{{claimdeadline}}</p>
+            {{{claimform}}}
+        </div>
+    {{/hasclaimform}}
+</div>

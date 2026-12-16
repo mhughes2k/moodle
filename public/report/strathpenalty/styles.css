@@ -1,0 +1,9 @@
+.report_strathpenalty-lines li,
+.report_strathpenalty-history li {
+    margin-bottom: 0.25rem;
+}
+
+.report_strathpenalty-history-revoked,
+.report_strathpenalty-history-lapsed {
+    color: var(--bs-secondary-color);
+}
