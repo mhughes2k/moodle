@@ -13,6 +13,9 @@ strathlate and is made up of five plugins:
 
 Requires Moodle 5.3 (2026100500) or later. Install all five plugins together.
 
+The specification (what the plugins do, differences from strathlate, known issues and the string table) is
+[SPEC.md](https://bitbucket.org/strathuniversity/gradepenaltyport/src/main/SPEC.md) in the gradepenaltyport repository.
+
 ## CLI scripts
 
 Both scripts run a dry run by default; add `--execute` to make changes. Use `--help` for every option.
@@ -45,6 +48,13 @@ or `--all` (scopes combine with AND). One event per course is logged.
 Enable `gradepenalty_strathpenalty` as the only grade penalty plugin, disable `gradepenalty_duedate` (and delete any
 leftover due-date rule), and make sure grade penalties are enabled for assignments. Another penalty plugin running after
 this one can break the pass-mark floor (known issue K-3).
+
+## After a backup restore
+
+Core does not back up the late deduction on grades (known issue K-1). A restored grade keeps its penalised final grade
+only until the gradebook next regrades, which the restore makes due: then the final grade goes back to the raw mark and
+the late penalty is lost. Straight after restoring or importing a course with graded late submissions, run
+**Recalculate penalties** for the course or the activity.
 
 ## Runbook (go-live)
 
