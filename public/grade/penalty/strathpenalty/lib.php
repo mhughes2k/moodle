@@ -32,10 +32,12 @@ function gradepenalty_strathpenalty_get_settings_url(): \core\url {
 }
 
 /**
- * Add the "Late submissions" child to core's course "Grade penalties" node.
+ * Add the "Late submissions" and "Working-day calendar" children to core's course "Grade penalties" node.
  *
- * Core only shows the node (and so the Recalculate penalties page) when an enabled plugin adds a child, so the child is
- * added exactly for users who can open the late submission report and edit grades in the course (decision I-8).
+ * Core only shows the node (and so the Recalculate penalties page) when an enabled plugin adds a child, so "Late
+ * submissions" is added exactly for users who can open the late submission report and edit grades in the course
+ * (decision I-8). The calendar child needs moodle/grade:edit too (ticket 30): see local_strathpenalty's calendar
+ * navigation class.
  *
  * @param navigation_node $navigation The "Grade penalties" container node.
  * @param stdClass $course The course.
@@ -48,19 +50,21 @@ function gradepenalty_strathpenalty_extend_navigation_course(
     context $context,
 ): void {
     if (
-        !has_capability('local/strathpenalty:viewlatesubmissionreport', $context)
-        || !has_capability('moodle/grade:edit', $context)
+        has_capability('local/strathpenalty:viewlatesubmissionreport', $context)
+        && has_capability('moodle/grade:edit', $context)
     ) {
-        return;
+        $url = new \core\url('/report/strathpenalty/index.php', ['contextid' => $context->id]);
+        $navigation->add(
+            get_string('nav_latesubmissions', 'gradepenalty_strathpenalty'),
+            $url,
+            navigation_node::TYPE_SETTING,
+            null,
+            'gradepenalty_strathpenalty'
+        );
     }
-    $url = new \core\url('/report/strathpenalty/index.php', ['contextid' => $context->id]);
-    $navigation->add(
-        get_string('nav_latesubmissions', 'gradepenalty_strathpenalty'),
-        $url,
-        navigation_node::TYPE_SETTING,
-        null,
-        'gradepenalty_strathpenalty'
-    );
+    if ($context instanceof \core\context\course) {
+        \local_strathpenalty\local\calendar\navigation::extend_grade_penalties($navigation, $course, $context);
+    }
 }
 
 /**

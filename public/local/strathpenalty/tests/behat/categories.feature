@@ -9,7 +9,7 @@ Feature: Admins manage the exceptional circumstances categories
       | name        |
       | Bereavement |
     And I log in as "admin"
-    And I navigate to "Plugins > Local plugins > Late submission policy > Exceptional circumstances categories" in site administration
+    And I navigate to "Grades > Grade penalties > Late submission policy > Exceptional circumstances categories" in site administration
 
   Scenario: Add a category
     When I follow "Add category"

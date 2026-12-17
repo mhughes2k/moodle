@@ -50,7 +50,7 @@ Feature: Students claim exceptional circumstances for a late submission
       | assign | user     | submitted       |
       | Essay  | student1 | ##-30 minutes## |
     And I log in as "admin"
-    And I navigate to "Plugins > Local plugins > Late submission policy > Exceptional circumstances categories" in site administration
+    And I navigate to "Grades > Grade penalties > Late submission policy > Exceptional circumstances categories" in site administration
     And I click on "Hide" "link" in the "IT issues" "table_row"
     When I am on the "Essay" "assign activity" page logged in as "student1"
     Then "[data-region='strathpenalty-claim']" "css_element" should not exist

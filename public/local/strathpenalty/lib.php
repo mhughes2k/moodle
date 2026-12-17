@@ -68,7 +68,8 @@ function local_strathpenalty_extend_navigation_category_settings(navigation_node
 }
 
 /**
- * Add the working-day calendar link to the course navigation.
+ * Add the working-day calendar link to the course "More" menu, for calendar managers who don't get it in core's
+ * "Grade penalties" node (ticket 30).
  *
  * @param navigation_node $navigation The course navigation node.
  * @param stdClass $course The course.

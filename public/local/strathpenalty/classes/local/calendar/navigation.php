@@ -19,6 +19,12 @@ namespace local_strathpenalty\local\calendar;
 /**
  * Navigation links to the working-day calendar page for course categories and courses (DESIGN 8.6, decision I-6).
  *
+ * In a course the link goes in core's "Grade penalties" container (built from the grade penalty plugins' callbacks,
+ * ticket 30), but only for users who may also edit grades there: core's Grade penalties page offers "Recalculate
+ * penalties" to anyone who can see it, with no capability check of its own, so decision I-8 (the node only for users
+ * with the report capability and moodle/grade:edit) still holds. Calendar managers without moodle/grade:edit get the
+ * link in the course "More" menu instead.
+ *
  * @package    local_strathpenalty
  * @copyright  2026 University of Strathclyde
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -28,7 +34,7 @@ final class navigation {
     private const CAPABILITY = 'local/strathpenalty:manageworkingdaycalendar';
 
     /** @var string Node key. */
-    private const NODE_KEY = 'local_strathpenalty_calendar';
+    public const NODE_KEY = 'local_strathpenalty_calendar';
 
     /**
      * Add the calendar link to course category settings.
@@ -42,7 +48,22 @@ final class navigation {
     }
 
     /**
-     * Add the calendar link to course navigation.
+     * Add the calendar link to core's "Grade penalties" container of a course (called by gradepenalty_strathpenalty).
+     *
+     * @param \navigation_node $navigation The "Grade penalties" container node.
+     * @param \stdClass $course The course.
+     * @param \context_course $context The course context.
+     * @return void
+     */
+    public static function extend_grade_penalties(\navigation_node $navigation, \stdClass $course, \context_course $context): void {
+        if ((int) $course->id === (int) SITEID || !self::in_grade_penalties($context)) {
+            return;
+        }
+        self::add_node($navigation, $context);
+    }
+
+    /**
+     * Add the calendar link to the course "More" menu, for calendar managers who don't get it in "Grade penalties".
      *
      * @param \navigation_node $navigation The course navigation node.
      * @param \stdClass $course The course.
@@ -50,10 +71,23 @@ final class navigation {
      * @return void
      */
     public static function extend_course(\navigation_node $navigation, \stdClass $course, \context_course $context): void {
-        if ((int) $course->id === SITEID) {
+        if ((int) $course->id === (int) SITEID || self::in_grade_penalties($context)) {
             return;
         }
         self::add_node($navigation, $context);
+    }
+
+    /**
+     * Whether the course link belongs in core's "Grade penalties" container for the current user.
+     *
+     * Core only builds the container's children while gradepenalty_strathpenalty is enabled.
+     *
+     * @param \context_course $context The course context.
+     * @return bool
+     */
+    private static function in_grade_penalties(\context_course $context): bool {
+        return \core\plugininfo\gradepenalty::is_plugin_enabled('strathpenalty')
+            && has_capability('moodle/grade:edit', $context);
     }
 
     /**

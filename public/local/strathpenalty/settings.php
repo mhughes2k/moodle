@@ -24,7 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$ADMIN->add('localplugins', new admin_category('local_strathpenalty', get_string('pluginname', 'local_strathpenalty')));
+// Under Grades > Grade penalties, next to the core penalty plugins' own pages (ticket 30). Core's grades.php creates
+// the 'gradepenalty' category before plugin settings load.
+$ADMIN->add('gradepenalty', new admin_category('local_strathpenalty', get_string('pluginname', 'local_strathpenalty')));
 
 $settings = new admin_settingpage('local_strathpenalty_settings', get_string('settings_heading', 'local_strathpenalty'));
 if ($ADMIN->fulltree) {

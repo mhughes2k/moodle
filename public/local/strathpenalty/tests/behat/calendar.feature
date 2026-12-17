@@ -41,7 +41,7 @@ Feature: Managers keep the working-day calendar used for late penalties
       | assign | user     | grade | grader   |
       | Essay  | student1 | 70    | teacher1 |
     And I log in as "admin"
-    And I navigate to "Plugins > Local plugins > Late submission policy > Working-day calendar" in site administration
+    And I navigate to "Grades > Grade penalties > Late submission policy > Working-day calendar" in site administration
     When I follow "Add a date"
     And I set the following fields to these values:
       | Date  | ##-5 days##   |
@@ -56,7 +56,7 @@ Feature: Managers keep the working-day calendar used for late penalties
 
   Scenario: A category manager adds closure days for their category and sees site-wide days read-only
     Given I log in as "admin"
-    And I navigate to "Plugins > Local plugins > Late submission policy > Working-day calendar" in site administration
+    And I navigate to "Grades > Grade penalties > Late submission policy > Working-day calendar" in site administration
     And I follow "Add a date"
     And I set the following fields to these values:
       | Date  | ##+5 days##  |
@@ -76,3 +76,27 @@ Feature: Managers keep the working-day calendar used for late penalties
     And I press "Save changes"
     And I should see "Category 1" in the "Faculty closure" "table_row"
     And "Edit" "link" should exist in the "Faculty closure" "table_row"
+
+  Scenario: A manager reaches a course's calendar from the course Grade penalties menu
+    Given the following config values are set as admin:
+      | name                         | value         | plugin      |
+      | gradepenalty_enabledmodules  | assign        |             |
+      | gradepenalty_enabled_plugins | strathpenalty | core_grades |
+    And I log in as "manager1"
+    And I am on "Course 1" course homepage
+    When I navigate to "Grade penalties > Working-day calendar" in current page administration
+    Then I should see "Working-day calendar: Course 1"
+
+  Scenario: A calendar manager who cannot edit grades reaches the course calendar from the More menu instead
+    Given the following config values are set as admin:
+      | name                         | value         | plugin      |
+      | gradepenalty_enabledmodules  | assign        |             |
+      | gradepenalty_enabled_plugins | strathpenalty | core_grades |
+    And the following "permission overrides" exist:
+      | capability                                  | permission | role           | contextlevel | reference |
+      | local/strathpenalty:manageworkingdaycalendar | Allow      | editingteacher | Course       | C1        |
+      | moodle/grade:edit                           | Prohibit   | editingteacher | Course       | C1        |
+    And I log in as "teacher1"
+    And I am on "Course 1" course homepage
+    When I navigate to "Working-day calendar" in current page administration
+    Then I should see "Working-day calendar: Course 1"
