@@ -25,6 +25,7 @@ use core_reportbuilder\local\report\action;
 use core_reportbuilder\local\report\column;
 use core_reportbuilder\local\report\filter;
 use core_reportbuilder\system_report;
+use local_strathpenalty\local\identity\anonymity;
 use report_strathpenalty\local\submission_columns;
 use report_strathpenalty\local\submission_rows;
 use report_strathpenalty\reportbuilder\local\filters\submission_group;
@@ -49,6 +50,8 @@ class activity_submissions extends system_report {
         $cm = get_coursemodule_from_id('assign', $context->instanceid, 0, false, MUST_EXIST);
         $assignid = (int) $cm->instance;
         $courseid = (int) $cm->course;
+        // Blind marking (ticket 29): participant numbers instead of names, and nothing that sorts or filters by name.
+        $hidesidentity = anonymity::hides_identity($cm);
         $this->rows = new submission_rows();
 
         $submissionalias = database::generate_alias();
@@ -70,7 +73,7 @@ class activity_submissions extends system_report {
         $groupjoin = "LEFT JOIN {groups} {$groupalias} ON {$groupalias}.id = {$submissionalias}.groupid";
 
         $columns = new submission_columns(self::ENTITY, $submissionalias, $this->rows);
-        $this->add_name_column($useralias, $groupalias, $submissionalias, $userjoin, $groupjoin, $courseid);
+        $this->add_name_column($useralias, $groupalias, $submissionalias, $userjoin, $groupjoin, $cm, $hidesidentity);
         $this->add_column($columns->group());
         $this->add_column($columns->attempt());
         $this->add_column($columns->submission_time());
@@ -80,7 +83,7 @@ class activity_submissions extends system_report {
         $this->add_column($columns->excircs());
         $this->set_initial_sort_column(self::ENTITY . ':submissiontime', SORT_DESC);
 
-        $this->add_filters_list($submissionalias, $courseid);
+        $this->add_filters_list($submissionalias, $courseid, $hidesidentity);
         $this->add_actions_list($context);
 
         $this->set_downloadable(true, get_string('pluginname', 'report_strathpenalty'));
@@ -92,14 +95,17 @@ class activity_submissions extends system_report {
     }
 
     /**
-     * Name column: the user's full name, or the group name for team rows, linked per D3.
+     * Name column: the user's full name, or the group name for team rows, linked per D3. While the assignment hides
+     * identities from the viewer: the participant number, unlinked and not sortable (team rows keep the group name, as
+     * in the grading table).
      *
      * @param string $useralias Alias of the user table.
      * @param string $groupalias Alias of the groups table.
      * @param string $submissionalias Alias of the assign_submission table.
      * @param string $userjoin Join to the user table.
      * @param string $groupjoin Join to the groups table.
-     * @param int $courseid The course id.
+     * @param \stdClass $cm The assignment's course module.
+     * @param bool $hidesidentity Whether identities are hidden from the viewer (ticket 29).
      * @return void
      */
     private function add_name_column(
@@ -108,19 +114,24 @@ class activity_submissions extends system_report {
         string $submissionalias,
         string $userjoin,
         string $groupjoin,
-        int $courseid
+        \stdClass $cm,
+        bool $hidesidentity
     ): void {
         $context = $this->get_context();
+        $courseid = (int) $cm->course;
         $namefields = user::get_name_fields_select($useralias);
         $this->add_column((new column('name', new lang_string('col_name', 'report_strathpenalty'), self::ENTITY))
             ->add_joins([$userjoin, $groupjoin])
             ->add_field("{$submissionalias}.userid", 'submitterid')
             ->add_field("{$groupalias}.name", 'groupname')
             ->add_fields($namefields)
-            ->set_is_sortable(true, array_merge(explode(', ', $namefields), ["{$groupalias}.name"]))
-            ->add_callback(static function ($value, \stdClass $row) use ($context, $courseid): string {
+            ->set_is_sortable(!$hidesidentity, array_merge(explode(', ', $namefields), ["{$groupalias}.name"]))
+            ->add_callback(static function ($value, \stdClass $row) use ($context, $cm, $courseid, $hidesidentity): string {
                 if ((int) $row->submitterid === 0) {
                     return $row->groupname === null ? '' : format_string($row->groupname, true, ['context' => $context]);
+                }
+                if ($hidesidentity) {
+                    return s(anonymity::anonymous_label($cm, (int) $row->submitterid));
                 }
                 foreach (\core_user\fields::get_name_fields() as $namefield) {
                     $row->{$namefield} = $row->{$namefield} ?? '';
@@ -131,14 +142,17 @@ class activity_submissions extends system_report {
     }
 
     /**
-     * Filters: full name, group, submission time and "has exceptional circumstances".
+     * Filters: full name (not while identities are hidden), group, submission time and "has exceptional circumstances".
      *
      * @param string $submissionalias Alias of the assign_submission table.
      * @param int $courseid The course id.
+     * @param bool $hidesidentity Whether identities are hidden from the viewer (ticket 29).
      * @return void
      */
-    private function add_filters_list(string $submissionalias, int $courseid): void {
-        $this->add_filter_from_entity('user:fullname');
+    private function add_filters_list(string $submissionalias, int $courseid, bool $hidesidentity): void {
+        if (!$hidesidentity) {
+            $this->add_filter_from_entity('user:fullname');
+        }
 
         $context = $this->get_context();
         $this->add_filter((new filter(

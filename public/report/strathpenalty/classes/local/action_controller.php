@@ -21,6 +21,7 @@ use local_strathpenalty\local\category\category_api;
 use local_strathpenalty\local\excircs\excircs_api;
 use local_strathpenalty\local\excircs\excircs_exception;
 use local_strathpenalty\local\excircs\excircs_record;
+use local_strathpenalty\local\identity\anonymity;
 use report_strathpenalty\form\grant_form;
 use report_strathpenalty\form\revoke_form;
 
@@ -134,12 +135,17 @@ final class action_controller {
     }
 
     /**
-     * The user or group the submission belongs to, for the confirmation text.
+     * The user or group the submission belongs to, for the confirmation and result text. While the assignment hides
+     * identities from the viewer, a student is shown by participant number (ticket 29).
      *
      * @return string
      */
     public function get_subject_name(): string {
         if ((int) $this->submission->userid > 0) {
+            $cm = $this->assign->get_course_module();
+            if (anonymity::hides_identity($cm)) {
+                return anonymity::anonymous_label($cm, (int) $this->submission->userid);
+            }
             $user = \core_user::get_user((int) $this->submission->userid);
             return $user ? fullname($user) : '';
         }

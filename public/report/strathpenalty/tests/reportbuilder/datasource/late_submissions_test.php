@@ -20,6 +20,7 @@ use core_reportbuilder\exception\source_unavailable_exception;
 use core_reportbuilder\local\helpers\audience;
 use core_reportbuilder\manager;
 use core_reportbuilder\tests\core_reportbuilder_testcase;
+use local_strathpenalty\tests\blind_marking_fixture;
 
 /**
  * Tests for the late submissions custom report source.
@@ -32,6 +33,8 @@ use core_reportbuilder\tests\core_reportbuilder_testcase;
 #[\PHPUnit\Framework\Attributes\CoversClass(late_submissions::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\report_strathpenalty\reportbuilder\local\entities\late_submission::class)]
 final class late_submissions_test extends core_reportbuilder_testcase {
+    use blind_marking_fixture;
+
     /**
      * Create a course with an assignment, a teacher and two students, each student with a snapshot and a grade.
      *
@@ -266,5 +269,52 @@ final class late_submissions_test extends core_reportbuilder_testcase {
         $this->datasource_stress_test_columns(late_submissions::class);
         $this->datasource_stress_test_columns_aggregation(late_submissions::class);
         $this->datasource_stress_test_conditions(late_submissions::class, 'late_submission:assignmentname');
+    }
+
+    /**
+     * Rows of a blind-marked assignment are left out for a viewer who may not de-anonymise it, checked in the module
+     * context whatever their system role; shown after switching to the class administrator role and after reveal.
+     *
+     * Pins deviation L28 (identities hidden on blind-marked assignments as in the grading table).
+     *
+     * @return void
+     */
+    public function test_blind_marking(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->set_up_blind_roles();
+        [$course, $assign] = $this->create_fixture();
+        $DB->set_field('assign', 'blindmarking', 1, ['id' => $assign->id]);
+        $open = $this->getDataGenerator()->create_module('assign', ['course' => $course->id, 'name' => 'Open', 'grade' => 100]);
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->getDataGenerator()->get_plugin_generator('local_strathpenalty')->create_snapshot([
+            'assignid' => $open->id, 'userid' => $student->id, 'submissionid' => 0, 'bandpercentage' => 10,
+            'grademax' => 100, 'gradebefore' => 70, 'deductedmark' => 10, 'effectivepercent' => 10,
+        ]);
+        $dual = $this->create_dual_role_user($course);
+        $managerroleid = (int) $DB->get_field('role', 'id', ['shortname' => 'manager'], MUST_EXIST);
+        role_assign($managerroleid, $dual->id, \context_system::instance()->id);
+        accesslib_clear_all_caches_for_unit_testing();
+        \local_strathpenalty\local\identity\anonymity::reset_caches();
+
+        $rbgenerator = $this->getDataGenerator()->get_plugin_generator('core_reportbuilder');
+        $this->setAdminUser();
+        $report = $rbgenerator->create_report(['name' => 'Late', 'source' => late_submissions::class, 'default' => 0]);
+        $rbgenerator->create_column(['reportid' => $report->get('id'), 'uniqueidentifier' => 'late_submission:assignmentname']);
+
+        $this->setUser($dual);
+        $names = array_column(array_map('array_values', $this->get_custom_report_content($report->get('id'))), 0);
+        $this->assertSame(['Open'], $names);
+
+        $this->switch_to_class_administrator($dual, $course);
+        manager::reset_caches();
+        $names = array_column(array_map('array_values', $this->get_custom_report_content($report->get('id'))), 0);
+        $this->assertEqualsCanonicalizing(['Essay', 'Essay', 'Open'], $names);
+
+        $this->setUser($dual);
+        $this->reveal_identities((int) $assign->id);
+        manager::reset_caches();
+        $names = array_column(array_map('array_values', $this->get_custom_report_content($report->get('id'))), 0);
+        $this->assertEqualsCanonicalizing(['Essay', 'Essay', 'Open'], $names);
     }
 }

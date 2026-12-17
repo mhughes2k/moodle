@@ -19,6 +19,7 @@ namespace report_strathpenalty\local;
 use local_strathpenalty\local\category\category_api;
 use local_strathpenalty\local\excircs\excircs_api;
 use local_strathpenalty\local\excircs\excircs_record;
+use local_strathpenalty\local\identity\anonymity;
 use local_strathpenalty\local\penalty\applied_penalty;
 use local_strathpenalty\local\penalty\penalty_engine;
 use local_strathpenalty\local\penalty\prospective_status;
@@ -233,7 +234,8 @@ final class submission_rows {
                 ]);
             } else if ($record->claimedby > 0) {
                 $lines[] = get_string('history_claimed', 'report_strathpenalty', (object) [
-                    'who' => $this->staff_name($record->claimedby),
+                    'who' => $this->student_name((int) $record->assignid, (int) $record->claimedby)
+                        ?? get_string('staff_unknown', 'local_strathpenalty'),
                     'when' => $this->format_date($record->timecreated),
                 ]);
             }
@@ -290,7 +292,25 @@ final class submission_rows {
     }
 
     /**
-     * Name of a staff member (or claimant) for history lines: "staff" when unknown, e.g. after purge.
+     * A student's name for this viewer: the participant number while the assignment hides identities (ticket 29),
+     * otherwise the full name; null when the user does not exist.
+     *
+     * @param int $assignid The assignment id.
+     * @param int $userid The student.
+     * @return string|null
+     */
+    public function student_name(int $assignid, int $userid): ?string {
+        if ($userid <= 0) {
+            return null;
+        }
+        if (anonymity::hides_identity_for_assign($assignid)) {
+            return anonymity::anonymous_label($this->get_assign($assignid)->get_course_module(), $userid);
+        }
+        return $this->user_name($userid);
+    }
+
+    /**
+     * Name of a staff member for history lines: "staff" when unknown, e.g. after purge.
      *
      * @param int $userid The user id (0 after purge).
      * @return string

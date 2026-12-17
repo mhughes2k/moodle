@@ -20,6 +20,8 @@ use core_reportbuilder\datasource;
 use core_reportbuilder\local\entities\course;
 use core_reportbuilder\local\entities\user;
 use core_reportbuilder\local\filters\number;
+use core_reportbuilder\local\helpers\database;
+use local_strathpenalty\local\identity\anonymity;
 use report_strathpenalty\reportbuilder\local\entities\late_submission;
 
 /**
@@ -48,6 +50,16 @@ class late_submissions extends datasource {
         $snapshotalias = $latesubmission->get_table_alias('local_strathpenalty_snapshot');
         $this->set_main_table('local_strathpenalty_snapshot', $snapshotalias);
         $this->add_entity($latesubmission);
+
+        // Blind-marked assignments the viewer may not de-anonymise are left out, each checked in its own module context
+        // (ticket 29). The source is built afresh for each viewer, including schedules.
+        $hiddenassignids = anonymity::hidden_assign_ids();
+        if ($hiddenassignids) {
+            global $DB;
+            [$notinsql, $notinparams] = $DB->get_in_or_equal($hiddenassignids, SQL_PARAMS_NAMED,
+                database::generate_param_name() . '_', false);
+            $this->add_base_condition_sql("{$snapshotalias}.assignid {$notinsql}", $notinparams);
+        }
 
         $userentity = new user();
         $useralias = $userentity->get_table_alias('user');

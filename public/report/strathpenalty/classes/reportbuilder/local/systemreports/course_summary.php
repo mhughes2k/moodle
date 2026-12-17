@@ -21,6 +21,7 @@ use core_reportbuilder\local\entities\user;
 use core_reportbuilder\local\helpers\database;
 use core_reportbuilder\local\report\column;
 use core_reportbuilder\system_report;
+use local_strathpenalty\local\identity\anonymity;
 use report_strathpenalty\local\lateness;
 use report_strathpenalty\local\submission_rows;
 use report_strathpenalty\output\line_list;
@@ -40,6 +41,8 @@ class course_summary extends system_report {
     #[\Override]
     protected function initialise(): void {
         $courseid = (int) $this->get_context()->instanceid;
+        // Blind-marked assignments the viewer may not de-anonymise are left out of the count and the list (ticket 29).
+        $hiddenassignids = anonymity::hidden_assign_ids(null, [$courseid]);
 
         $userentity = new user();
         $useralias = $userentity->get_table_alias('user');
@@ -63,10 +66,10 @@ class course_summary extends system_report {
         $this->add_column((new column('latecount', new lang_string('col_latecount', 'report_strathpenalty'), self::ENTITY))
             ->set_type(column::TYPE_INTEGER)
             ->add_field("{$useralias}.id", 'userid')
-            ->add_callback(static function (?int $userid) use ($courseid): string {
-                return $userid ? (string) lateness::late_attempts_in_course($userid, $courseid) : '';
+            ->add_callback(static function (?int $userid) use ($courseid, $hiddenassignids): string {
+                return $userid ? (string) lateness::late_attempts_in_course($userid, $courseid, $hiddenassignids) : '';
             }));
-        $this->add_assignments_column($useralias, $courseid);
+        $this->add_assignments_column($useralias, $courseid, $hiddenassignids);
         $this->set_initial_sort_column(self::ENTITY . ':name', SORT_ASC);
 
         $this->add_filter_from_entity('user:fullname');
@@ -105,9 +108,10 @@ class course_summary extends system_report {
      *
      * @param string $useralias Alias of the user table.
      * @param int $courseid The course id.
+     * @param int[] $hiddenassignids Assignments left out while they hide identities from the viewer (ticket 29).
      * @return void
      */
-    private function add_assignments_column(string $useralias, int $courseid): void {
+    private function add_assignments_column(string $useralias, int $courseid, array $hiddenassignids): void {
         $this->add_column((new column(
             'assignments',
             new lang_string('col_assignments', 'report_strathpenalty'),
@@ -115,7 +119,7 @@ class course_summary extends system_report {
         ))
             ->set_type(column::TYPE_INTEGER)
             ->add_field("{$useralias}.id", 'userid')
-            ->add_callback(static function (?int $userid) use ($courseid): string {
+            ->add_callback(static function (?int $userid) use ($courseid, $hiddenassignids): string {
                 global $OUTPUT;
                 if (!$userid) {
                     return '';
@@ -123,7 +127,7 @@ class course_summary extends system_report {
                 // Course modules of the course's assignments, keyed by assignment id.
                 $instances = get_fast_modinfo($courseid)->get_instances_of('assign');
                 $list = new line_list('strathpenalty-assignments');
-                foreach (array_keys(lateness::late_assignments_in_course($userid, $courseid)) as $assignid) {
+                foreach (array_keys(lateness::late_assignments_in_course($userid, $courseid, $hiddenassignids)) as $assignid) {
                     $cm = $instances[$assignid] ?? null;
                     if ($cm === null) {
                         continue;

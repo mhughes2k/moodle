@@ -95,4 +95,52 @@ trait report_fixture {
             'duedate' => self::$due,
         ], $record));
     }
+
+    /**
+     * The rows a download of a system report would contain, formatted as for the download.
+     *
+     * The download itself ends in exit(), so this runs the same report instance (built with the 'download' parameter,
+     * as report builder's download.php does) through the table's query and row formatting only.
+     *
+     * @param string $class The system report class.
+     * @param \context $context The report context.
+     * @param array $parameters Report parameters.
+     * @return array<int, array<string, string>> Formatted rows keyed by column unique identifier, HTML stripped as the
+     *     export does.
+     */
+    protected function download_rows(string $class, \context $context, array $parameters = []): array {
+        $parameters['download'] = 'csv';
+        // The CSV writer prints a byte order mark when the table starts downloading.
+        // Each real request builds the report afresh; within one test the report manager reuses its instance.
+        \core_reportbuilder\manager::reset_caches();
+        ob_start();
+        try {
+            $report = \core_reportbuilder\system_report_factory::create($class, $context, '', '', 0, $parameters);
+            $table = \core_reportbuilder\table\system_report_table::create(
+                (int) $report->get_report_persistent()->get('id'),
+                $report->get_parameters()
+            );
+            // The report instance was built with the download parameter; read its rows without starting a file.
+            $table->is_downloading('');
+            $table->define_baseurl(new \moodle_url('/report/strathpenalty/index.php'));
+            $table->setup();
+            $table->query_db(0, false);
+        } finally {
+            ob_end_clean();
+        }
+        $columns = $report->get_active_columns_by_alias();
+        $rows = [];
+        foreach ($table->rawdata as $raw) {
+            $row = [];
+            foreach ($table->format_row($raw) as $alias => $cell) {
+                if (isset($columns[$alias])) {
+                    $row[$columns[$alias]->get_unique_identifier()] =
+                        trim(strip_tags(html_entity_decode((string) $cell, ENT_COMPAT)));
+                }
+            }
+            $rows[] = $row;
+        }
+        $table->close_recordset();
+        return $rows;
+    }
 }

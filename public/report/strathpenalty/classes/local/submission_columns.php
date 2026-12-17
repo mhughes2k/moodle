@@ -174,7 +174,7 @@ final class submission_columns {
                 $list = new line_list('strathpenalty-deductions');
                 foreach ($deductions as $memberid => $deducted) {
                     $list->add(get_string('memberdeduction', 'report_strathpenalty', (object) [
-                        'name' => $rows->user_name($memberid) ?? '',
+                        'name' => $rows->student_name($assignid, $memberid) ?? '',
                         'deducted' => $deducted ? $rows->format_mark($assignid, $deducted) : get_string('none'),
                     ]));
                 }

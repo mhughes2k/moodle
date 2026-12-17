@@ -35,10 +35,11 @@ final class lateness {
      *
      * @param int $userid The user id.
      * @param int $courseid The course id.
+     * @param int[] $excludeassignids Assignments to leave out (blind-marked ones the viewer may not de-anonymise).
      * @return int
      */
-    public static function late_attempts_in_course(int $userid, int $courseid): int {
-        return array_sum(self::late_assignments_in_course($userid, $courseid));
+    public static function late_attempts_in_course(int $userid, int $courseid, array $excludeassignids = []): int {
+        return array_sum(self::late_assignments_in_course($userid, $courseid, $excludeassignids));
     }
 
     /**
@@ -46,9 +47,10 @@ final class lateness {
      *
      * @param int $userid The user id.
      * @param int $courseid The course id.
+     * @param int[] $excludeassignids Assignments to leave out (blind-marked ones the viewer may not de-anonymise).
      * @return array<int, int> Count of late attempts by assignment id (only assignments with at least one).
      */
-    public static function late_assignments_in_course(int $userid, int $courseid): array {
+    public static function late_assignments_in_course(int $userid, int $courseid, array $excludeassignids = []): array {
         global $DB;
         $params = [
             'courseid' => $courseid,
@@ -72,8 +74,12 @@ final class lateness {
 
         $assigns = [];
         $counts = [];
+        $excluded = array_flip(array_map('intval', $excludeassignids));
         foreach ($submissions as $submission) {
             $assignid = (int) $submission->assignment;
+            if (isset($excluded[$assignid])) {
+                continue;
+            }
             try {
                 if (!array_key_exists($assignid, $assigns)) {
                     $assigns[$assignid] = penalty_engine::is_enabled_for_assignment($assignid)

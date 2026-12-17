@@ -21,6 +21,7 @@ use core_reportbuilder\local\entities\course;
 use core_reportbuilder\local\helpers\database;
 use core_reportbuilder\local\report\column;
 use core_reportbuilder\system_report;
+use local_strathpenalty\local\identity\anonymity;
 use report_strathpenalty\local\submission_columns;
 use report_strathpenalty\local\submission_rows;
 
@@ -50,6 +51,15 @@ class user_submissions extends system_report {
         $this->annotate_entity(self::ENTITY, new lang_string('entity_submission', 'report_strathpenalty'));
         [$where, $params] = $this->get_rows_condition($submissionalias, $assignalias, $userid);
         $this->add_base_condition_sql($where, $params);
+        // Blind-marked assignments the viewer may not de-anonymise are left out, each checked in its own module context
+        // whatever the viewer's system capability (ticket 29).
+        $hiddenassignids = anonymity::hidden_assign_ids(null, $this->get_candidate_course_ids($userid));
+        if ($hiddenassignids) {
+            global $DB;
+            [$notinsql, $notinparams] = $DB->get_in_or_equal($hiddenassignids, SQL_PARAMS_NAMED,
+                database::generate_param_name() . '_', false);
+            $this->add_base_condition_sql("{$assignalias}.id {$notinsql}", $notinparams);
+        }
         $this->add_base_fields("{$submissionalias}.id");
 
         $courseentity = new course();
@@ -74,6 +84,26 @@ class user_submissions extends system_report {
     #[\Override]
     protected function can_view(): bool {
         return has_capability('local/strathpenalty:viewalllatesubmissionreports', \context_system::instance());
+    }
+
+    /**
+     * Courses whose assignments can have rows for the user: courses the user is enrolled in (team rows need enrolment or
+     * group membership) and courses with the user's own submissions.
+     *
+     * @param int $userid The user shown.
+     * @return int[] Course ids.
+     */
+    private function get_candidate_course_ids(int $userid): array {
+        global $DB;
+        $courseids = array_map('intval', array_keys(enrol_get_all_users_courses($userid, false, 'id')));
+        $owncourses = $DB->get_fieldset_sql(
+            "SELECT DISTINCT a.course
+               FROM {assign_submission} s
+               JOIN {assign} a ON a.id = s.assignment
+              WHERE s.userid = :userid",
+            ['userid' => $userid]
+        );
+        return array_values(array_unique(array_merge($courseids, array_map('intval', $owncourses))));
     }
 
     /**
