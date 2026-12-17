@@ -35,10 +35,15 @@ final class penalty_engine {
      *
      * Foundation-implemented: the owning WP must not change this body.
      *
+     * Core's helper constructs an assign object without loading mod/assign/locallib.php, so it is loaded here
+     * (found by the course report Behat scenario, ticket 24).
+     *
      * @param int $assignid The assignment id.
      * @return bool
      */
     public static function is_enabled_for_assignment(int $assignid): bool {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/assign/locallib.php');
         return \core_grades\penalty_manager::is_penalty_enabled_for_module('assign')
             && \core\plugininfo\gradepenalty::is_plugin_enabled('strathpenalty')
             && \mod_assign\penalty\helper::is_penalty_enabled($assignid);

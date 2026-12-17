@@ -201,4 +201,139 @@ class local_strathpenalty_generator extends component_generator_base {
         $record->id = $DB->insert_record('local_strathpenalty_feed', $record);
         return $record;
     }
+
+    /**
+     * Create a submission with a given submission time (Behat 'late submissions'; ticket 24 decision 2).
+     *
+     * The submission is made through mod_assign's generator, then its time is set, so scenarios can use gaps
+     * relative to the due date that give the same band on any day.
+     *
+     * @param array $data cmid and userid required; submitted (timestamp, default now), onlinetext, status (default
+     *     submitted).
+     * @return stdClass The assign_submission row.
+     */
+    public function create_late_submission(array $data): stdClass {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/assign/locallib.php');
+        foreach (['cmid', 'userid'] as $required) {
+            if (empty($data[$required])) {
+                throw new coding_exception("create_late_submission() requires '{$required}'.");
+            }
+        }
+        $status = $data['status'] ?? ASSIGN_SUBMISSION_STATUS_SUBMITTED;
+        $this->datagenerator->get_plugin_generator('mod_assign')->create_submission([
+            'cmid' => $data['cmid'],
+            'userid' => $data['userid'],
+            'onlinetext' => $data['onlinetext'] ?? 'Submitted work',
+            'status' => $status,
+        ]);
+        $assign = $this->assign((int) $data['cmid']);
+        if (!empty($assign->get_instance()->teamsubmission)) {
+            $submission = $assign->get_group_submission((int) $data['userid'], 0, false);
+        } else {
+            $submission = $assign->get_user_submission((int) $data['userid'], false);
+        }
+        $submission->status = $status;
+        $submission->timemodified = (int) ($data['submitted'] ?? $this->now());
+        $DB->update_record('assign_submission', $submission);
+        return $submission;
+    }
+
+    /**
+     * Grade a student's latest attempt through assign::save_grade(), which pushes the grade to the gradebook, so core
+     * applies the late penalty and the snapshot is written as in production (Behat 'grades').
+     *
+     * @param array $data cmid, userid and grade required; graderid (default admin), applytoall, workflowstate,
+     *     addattempt, hidden (hide the grade in the gradebook), withoutsnapshot (delete the snapshot afterwards, as for a
+     *     grade made before the port).
+     * @return void
+     */
+    public function create_grade(array $data): void {
+        global $DB, $USER;
+        foreach (['cmid', 'userid'] as $required) {
+            if (empty($data[$required])) {
+                throw new coding_exception("create_grade() requires '{$required}'.");
+            }
+        }
+        $assign = $this->assign((int) $data['cmid']);
+        $previous = $USER;
+        $grader = !empty($data['graderid']) ? \core_user::get_user((int) $data['graderid']) : get_admin();
+        \core\session\manager::set_user($grader);
+        try {
+            $grade = (object) [
+                'grade' => (float) $data['grade'],
+                'attemptnumber' => -1,
+                'applytoall' => (int) ($data['applytoall'] ?? 0),
+                'addattempt' => (int) ($data['addattempt'] ?? 0),
+            ];
+            if (!empty($data['workflowstate'])) {
+                $grade->workflowstate = $data['workflowstate'];
+            }
+            $assign->save_grade((int) $data['userid'], $grade);
+            if (!empty($data['hidden'])) {
+                $item = \grade_item::fetch(['itemtype' => 'mod', 'itemmodule' => 'assign',
+                    'iteminstance' => $assign->get_instance()->id, 'itemnumber' => 0,
+                    'courseid' => $assign->get_course()->id]);
+                $gradegrade = $item->get_grade((int) $data['userid'], false);
+                $gradegrade->set_hidden(1);
+            }
+            if (!empty($data['withoutsnapshot'])) {
+                $DB->delete_records('local_strathpenalty_snapshot', [
+                    'assignid' => $assign->get_instance()->id,
+                    'userid' => (int) $data['userid'],
+                ]);
+            }
+        } finally {
+            \core\session\manager::set_user($previous);
+        }
+    }
+
+    /**
+     * Record exceptional circumstances on a student's latest submission, keyed to its effective due date (Behat
+     * 'exceptional circumstances').
+     *
+     * @param array $data cmid and userid required; source (claim or grant, default claim), category (name), granterid.
+     * @return stdClass The inserted record.
+     */
+    public function create_excircs_for_user(array $data): stdClass {
+        global $DB;
+        $assign = $this->assign((int) $data['cmid']);
+        if (!empty($assign->get_instance()->teamsubmission)) {
+            $submission = $assign->get_group_submission((int) $data['userid'], 0, false);
+        } else {
+            $submission = $assign->get_user_submission((int) $data['userid'], false);
+        }
+        if (!$submission) {
+            throw new coding_exception('create_excircs_for_user() needs a submission first.');
+        }
+        $source = $data['source'] ?? 'claim';
+        $record = [
+            'submissionid' => (int) $submission->id,
+            'duedate' => \local_strathpenalty\local\scheme\due_date_resolver::for_submission($assign, $submission)->duedate,
+            'source' => $source,
+            'claimedby' => $source === 'claim' ? (int) $data['userid'] : 0,
+        ];
+        if (!empty($data['category'])) {
+            $record['categoryid'] = (int) $DB->get_field('local_strathpenalty_category', 'id',
+                ['name' => $data['category']], MUST_EXIST);
+        }
+        if ($source === 'grant') {
+            $record['grantedby'] = (int) ($data['granterid'] ?? get_admin()->id);
+            $record['timegranted'] = $this->now();
+        }
+        return $this->create_excircs($record);
+    }
+
+    /**
+     * An assign instance for a course module id.
+     *
+     * @param int $cmid The course module id.
+     * @return \assign
+     */
+    protected function assign(int $cmid): \assign {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/assign/locallib.php');
+        [$course, $cm] = get_course_and_cm_from_cmid($cmid, 'assign');
+        return new \assign(\context_module::instance($cm->id), $cm, $course);
+    }
 }
